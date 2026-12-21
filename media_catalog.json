@@ -21,6 +21,13 @@
       "type": "live",
       "url": "https://raw.githubusercontent.com/bkmlojfiloyonetimi-gif/AracMedya-Yayin/main/lists/trkanallar.m3u",
       "enabled": true
+    },
+    {
+      "id": "iptvsevenler",
+      "name": "iptvsevenler",
+      "type": "live",
+      "url": "https://raw.githubusercontent.com/bkmlojfiloyonetimi-gif/AracMedya-Yayin/main/lists/iptvsevenler.m3u",
+      "enabled": false
     }
   ]
 }
