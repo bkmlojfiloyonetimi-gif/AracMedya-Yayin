@@ -27,7 +27,7 @@
       "name": "iptvsevenler",
       "type": "live",
       "url": "https://raw.githubusercontent.com/bkmlojfiloyonetimi-gif/AracMedya-Yayin/main/lists/iptvsevenler.m3u",
-      "enabled": false
+      "enabled": true
     }
   ]
 }
