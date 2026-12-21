@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Araç Medya — Ortak M3U Listeleri</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 20px 14px 48px;
+    }
+    .wrap { max-width: 860px; margin: 0 auto; }
+    .card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 14px;
+    }
+    h1 { font-size: 22px; margin-bottom: 4px; color: #38bdf8; }
+    h2 { font-size: 16px; margin-bottom: 12px; }
+    .sub, .hint { color: #94a3b8; font-size: 13px; line-height: 1.5; }
+    .sub { margin-bottom: 16px; }
+    label { display: block; font-size: 12px; font-weight: 700; color: #cbd5e1; margin: 10px 0 5px; }
+    input[type="text"], input[type="password"], select {
+      width: 100%;
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid #475569;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 14px;
+      font-family: inherit;
+    }
+    input[type="checkbox"] { width: 18px; height: 18px; accent-color: #0284c7; }
+    .row { display: flex; align-items: end; gap: 10px; }
+    .row > div { flex: 1; min-width: 0; }
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 11px 15px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      color: #fff;
+      white-space: nowrap;
+    }
+    .btn-primary { background: #0284c7; }
+    .btn-secondary { background: #334155; }
+    .btn-danger { background: #b91c1c; }
+    .btn:disabled { opacity: .55; cursor: wait; }
+    .source {
+      border: 1px solid #475569;
+      border-radius: 12px;
+      padding: 12px;
+      margin-top: 10px;
+      background: #172235;
+    }
+    .source-grid {
+      display: grid;
+      grid-template-columns: minmax(150px, 1fr) minmax(110px, .7fr) minmax(180px, 1.5fr);
+      gap: 10px;
+      align-items: end;
+    }
+    .source-grid label { margin-top: 0; }
+    .source-bottom { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+    .source-bottom .enabled { display: flex; align-items: center; gap: 7px; margin-right: auto; }
+    .source-id { color: #94a3b8; font: 11px ui-monospace, monospace; overflow-wrap: anywhere; }
+    .status {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      display: none;
+      line-height: 1.5;
+    }
+    .ok { background: #064e3b; color: #6ee7b7; }
+    .err { background: #7f1d1d; color: #fca5a5; }
+    .empty { color: #94a3b8; font-size: 13px; padding: 12px 0; }
+    a { color: #7dd3fc; }
+    @media (max-width: 620px) {
+      .row { align-items: stretch; flex-direction: column; }
+      .source-grid { grid-template-columns: 1fr; }
+      .source-bottom { align-items: stretch; flex-wrap: wrap; }
+      .source-bottom .enabled { width: 100%; }
+      .source-bottom .btn { flex: 1; }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <section class="card">
+      <h1>📡 Ortak Canlı TV M3U Listeleri</h1>
+      <p class="sub">Burada etkinleştirilen <strong>Canlı TV</strong> kaynakları, uygulamanın ortak kataloğuna yayımlanır ve kullanıcıların Canlı TV listelerine otomatik eklenir. Kullanıcıların kendi eklediği M3U listeleri cihazlarında ayrı kalır.</p>
+
+      <label for="ghToken">GitHub Token (yalnızca bu oturumda saklanır)</label>
+      <input id="ghToken" type="password" autocomplete="off" placeholder="AracMedya-Yayin için Contents yazma yetkili token" />
+      <p class="hint">Token, bu tarayıcı sekmesinin oturum belleğinde tutulur; GitHub dışındaki bir adrese gönderilmez.</p>
+    </section>
+
+    <section class="card">
+      <h2>lists/ klasöründen hazır liste ekle</h2>
+      <div class="row">
+        <div>
+          <label for="availableLists">M3U dosyası</label>
+          <select id="availableLists"><option value="">Listeler yükleniyor…</option></select>
+        </div>
+        <button id="addList" class="btn btn-secondary" type="button">＋ Kataloğa ekle</button>
+        <button id="reloadLists" class="btn btn-secondary" type="button">↻ Dosyaları yenile</button>
+      </div>
+      <p class="hint" style="margin-top:10px">Yalnızca dağıtım hakkınız olan M3U kaynaklarını etkinleştirin. Dosyalar <a href="https://github.com/bkmlojfiloyonetimi-gif/AracMedya-Yayin/tree/main/lists" target="_blank" rel="noopener">lists/ klasöründe</a> bulunur.</p>
+    </section>
+
+    <section class="card">
+      <h2>Ortak katalog ayarları</h2>
+      <div id="sources"><p class="empty">Katalog yükleniyor…</p></div>
+      <div class="row" style="margin-top:16px">
+        <button id="reloadCatalog" class="btn btn-secondary" type="button">↻ Mevcut ayarları çek</button>
+        <button id="publish" class="btn btn-primary" type="button">🚀 Kaydet ve herkese yayınla</button>
+      </div>
+      <div id="statusBox" class="status" role="status" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <script>
+    const OWNER = "bkmlojfiloyonetimi-gif";
+    const REPO = "AracMedya-Yayin";
+    const BRANCH = "main";
+    const CATALOG_PATH = "media_catalog.json";
+    const API_BASE = `https://api.github.com/repos/${OWNER}/${REPO}`;
+    const tokenEl = document.getElementById("ghToken");
+    const filesEl = document.getElementById("availableLists");
+    const sourcesEl = document.getElementById("sources");
+    const statusEl = document.getElementById("statusBox");
+    const publishButton = document.getElementById("publish");
+    let sources = [];
+    let listFiles = [];
+    let catalogSha = "";
+
+    tokenEl.value = sessionStorage.getItem("arac_lists_gh_token") || "";
+    tokenEl.addEventListener("change", () => {
+      sessionStorage.setItem("arac_lists_gh_token", tokenEl.value.trim());
+    });
+
+    function showStatus(message, isError) {
+      statusEl.textContent = message;
+      statusEl.className = "status " + (isError ? "err" : "ok");
+      statusEl.style.display = "block";
+    }
+
+    function tokenHeaders() {
+      const token = tokenEl.value.trim();
+      if (!token) throw new Error("Yayınlamak için GitHub Token girin.");
+      sessionStorage.setItem("arac_lists_gh_token", token);
+      return {
+        Authorization: "Bearer " + token,
+        Accept: "application/vnd.github+json"
+      };
+    }
+
+    async function readError(response) {
+      let detail = response.statusText || String(response.status);
+      try {
+        const body = await response.json();
+        if (body.message) detail = body.message;
+      } catch (_) {}
+      throw new Error(detail);
+    }
+
+    async function loadCatalog() {
+      const response = await fetch(`${API_BASE}/contents/${CATALOG_PATH}?ref=${BRANCH}`, {
+        headers: { Accept: "application/vnd.github+json" },
+        cache: "no-store"
+      });
+      if (!response.ok) throw new Error("Ortak katalog okunamadı: HTTP " + response.status);
+      const file = await response.json();
+      const catalogShaOnLoad = file.sha;
+      const catalog = JSON.parse(decodeContent(file.content));
+      if (catalog.version !== 1 || !Array.isArray(catalog.sources)) {
+        throw new Error("Ortak katalog biçimi desteklenmiyor.");
+      }
+      catalogSha = catalogShaOnLoad;
+      sources = catalog.sources.map(source => ({
+        ...source,
+        id: String(source.id || ""),
+        name: String(source.name || ""),
+        type: String(source.type || "live"),
+        url: String(source.url || ""),
+        enabled: source.enabled === true
+      }));
+      renderSources();
+    }
+
+    function decodeContent(content) {
+      return new TextDecoder().decode(
+        Uint8Array.from(atob(content.replace(/\s/g, "")), character => character.charCodeAt(0))
+      );
+    }
+
+    async function loadListFiles() {
+      filesEl.replaceChildren(new Option("Listeler yükleniyor…", ""));
+      const response = await fetch(`${API_BASE}/contents/lists?ref=${BRANCH}`, {
+        headers: { Accept: "application/vnd.github+json" },
+        cache: "no-store"
+      });
+      if (!response.ok) throw new Error("lists/ klasörü okunamadı: HTTP " + response.status);
+      const items = await response.json();
+      listFiles = items.filter(item => item.type === "file" && /\.m3u$/i.test(item.name));
+      filesEl.replaceChildren();
+      if (!listFiles.length) {
+        filesEl.add(new Option("M3U dosyası bulunamadı", ""));
+        return;
+      }
+      filesEl.add(new Option("Bir M3U dosyası seçin…", ""));
+      for (const file of listFiles) filesEl.add(new Option(file.name, file.name));
+    }
+
+    function createSourceRow(source, index) {
+      const card = document.createElement("article");
+      card.className = "source";
+
+      const grid = document.createElement("div");
+      grid.className = "source-grid";
+      const nameField = makeField("Liste adı", "text", source.name);
+      const typeField = document.createElement("div");
+      const typeLabel = document.createElement("label");
+      typeLabel.textContent = "Tür";
+      const typeSelect = document.createElement("select");
+      for (const [value, label] of [["live", "Canlı TV"], ["film", "Film"], ["series", "Dizi"], ["radio", "Radyo"]]) {
+        typeSelect.add(new Option(label, value));
+      }
+      typeSelect.value = ["live", "film", "series", "radio"].includes(source.type) ? source.type : "live";
+      typeField.append(typeLabel, typeSelect);
+      const urlField = makeField("M3U adresi", "text", source.url);
+      urlField.input.autocomplete = "url";
+      urlField.input.spellcheck = false;
+      grid.append(nameField.container, typeField, urlField.container);
+
+      const footer = document.createElement("div");
+      footer.className = "source-bottom";
+      const enabledLabel = document.createElement("label");
+      enabledLabel.className = "enabled";
+      const enabled = document.createElement("input");
+      enabled.type = "checkbox";
+      enabled.checked = source.enabled;
+      const enabledText = document.createElement("span");
+      enabledText.textContent = "Etkin";
+      enabledLabel.append(enabled, enabledText);
+      const idText = document.createElement("code");
+      idText.className = "source-id";
+      idText.textContent = "ID: " + source.id;
+      const removeButton = document.createElement("button");
+      removeButton.className = "btn btn-danger";
+      removeButton.type = "button";
+      removeButton.textContent = "Katalogdan kaldır";
+      removeButton.addEventListener("click", () => {
+        sources.splice(index, 1);
+        renderSources();
+      });
+      footer.append(enabledLabel, idText, removeButton);
+      card.append(grid, footer);
+      return { card, nameField, typeSelect, urlField, enabled };
+    }
+
+    function makeField(labelText, type, value) {
+      const container = document.createElement("div");
+      const label = document.createElement("label");
+      label.textContent = labelText;
+      const input = document.createElement("input");
+      input.type = type;
+      input.value = value;
+      container.append(label, input);
+      return { container, input };
+    }
+
+    function renderSources() {
+      sourcesEl.replaceChildren();
+      if (!sources.length) {
+        const empty = document.createElement("p");
+        empty.className = "empty";
+        empty.textContent = "Henüz ortak kaynak eklenmemiş.";
+        sourcesEl.append(empty);
+        return;
+      }
+      sources.forEach((source, index) => {
+        sourcesEl.append(createSourceRow(source, index).card);
+      });
+    }
+
+    function slug(value) {
+      return value.toLocaleLowerCase("tr-TR")
+        .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        .replace(/ı/g, "i").replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "") || "m3u-listesi";
+    }
+
+    document.getElementById("addList").addEventListener("click", () => {
+      const fileName = filesEl.value;
+      const file = listFiles.find(item => item.name === fileName);
+      if (!file) {
+        showStatus("Önce lists/ klasöründen bir M3U dosyası seçin.", true);
+        return;
+      }
+      const url = `https://raw.githubusercontent.com/${OWNER}/${REPO}/${BRANCH}/lists/${encodeURIComponent(file.name)}`;
+      if (sources.some(source => source.url === url)) {
+        showStatus("Bu dosya ortak katalogda zaten kayıtlı.", true);
+        return;
+      }
+      const base = slug(file.name.replace(/\.m3u$/i, ""));
+      const usedIds = new Set(sources.map(source => source.id));
+      let id = base;
+      for (let suffix = 2; usedIds.has(id); suffix++) id = `${base}-${suffix}`;
+      sources.push({ id, name: file.name.replace(/\.m3u$/i, ""), type: "live", url, enabled: true });
+      renderSources();
+      showStatus("Liste kataloğa eklendi. Kalıcı olması için yayınlamayı unutmayın.", false);
+    });
+
+    document.getElementById("reloadLists").addEventListener("click", async () => {
+      try {
+        await loadListFiles();
+        showStatus("lists/ klasöründeki M3U dosyaları yenilendi.", false);
+      } catch (error) {
+        showStatus("Dosyalar alınamadı: " + error.message, true);
+      }
+    });
+
+    document.getElementById("reloadCatalog").addEventListener("click", async () => {
+      try {
+        await loadCatalog();
+        showStatus("Ortak katalog ayarları yüklendi.", false);
+      } catch (error) {
+        showStatus(error.message, true);
+      }
+    });
+
+    publishButton.addEventListener("click", async () => {
+      try {
+        const headers = tokenHeaders();
+        const entries = Array.from(sourcesEl.querySelectorAll(".source"));
+        const nextSources = entries.map((card, index) => {
+          const inputs = card.querySelectorAll("input");
+          const selects = card.querySelectorAll("select");
+          const id = sources[index].id.trim();
+          const name = inputs[0].value.trim();
+          const type = selects[0].value;
+          const url = inputs[1].value.trim();
+          if (!id || !name) throw new Error("Her kaynak için benzersiz ID ve liste adı gereklidir.");
+          if (!["live", "film", "series", "radio"].includes(type)) throw new Error(`'${name}' için tür geçersiz.`);
+          if (!/^https?:\/\//i.test(url)) throw new Error(`'${name}' için HTTP(S) adresi girin.`);
+          return { ...sources[index], id, name, type, url, enabled: inputs[2].checked };
+        });
+        const ids = nextSources.map(source => source.id);
+        if (new Set(ids).size !== ids.length) throw new Error("Kaynak ID'leri benzersiz olmalıdır.");
+        const response = await fetch(`${API_BASE}/contents/${CATALOG_PATH}`, { headers });
+        if (!response.ok) await readError(response);
+        const file = await response.json();
+        if (file.sha !== catalogSha) {
+          throw new Error("Katalog siz açtıktan sonra değişmiş. Güncel ayarları çekip yeniden deneyin.");
+        }
+        const existingCatalog = JSON.parse(decodeContent(file.content));
+        if (existingCatalog.version !== 1 || !Array.isArray(existingCatalog.sources)) {
+          throw new Error("GitHub'daki ortak katalog biçimi desteklenmiyor; değişiklik yapılmadı.");
+        }
+        const payload = JSON.stringify({ ...existingCatalog, version: 1, sources: nextSources }, null, 2);
+        const content = btoa(Array.from(new TextEncoder().encode(payload), byte => String.fromCharCode(byte)).join(""));
+        publishButton.disabled = true;
+        showStatus("Ortak katalog yayınlanıyor…", false);
+        const saveResponse = await fetch(`${API_BASE}/contents/${CATALOG_PATH}`, {
+          method: "PUT",
+          headers: { ...headers, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            message: "Canli TV ortak M3U katalog ayarlari guncellendi",
+            content,
+            sha: file.sha,
+            branch: BRANCH
+          })
+        });
+        if (!saveResponse.ok) await readError(saveResponse);
+        const savedFile = await saveResponse.json();
+        if (!savedFile.content || !savedFile.content.sha) {
+          throw new Error("Katalog kaydedildi ancak yeni sürüm kimliği alınamadı. Devam etmeden önce ayarları yeniden çekin.");
+        }
+        catalogSha = savedFile.content.sha;
+        sources = nextSources;
+        renderSources();
+        showStatus("✅ Liste kataloğu yayınlandı. Uygulamalar katalog yenilendiğinde etkin Canlı TV listelerini otomatik alır.", false);
+      } catch (error) {
+        showStatus("Yayınlama başarısız: " + error.message, true);
+      } finally {
+        publishButton.disabled = false;
+      }
+    });
+
+    Promise.allSettled([loadCatalog(), loadListFiles()]).then(results => {
+      const failures = results.filter(result => result.status === "rejected");
+      if (failures.length) showStatus(failures.map(result => result.reason.message).join(" "), true);
+    });
+  </script>
+</body>
+</html>
