@@ -7,6 +7,20 @@
       "type": "series",
       "url": "https://raw.githubusercontent.com/bkmlojfiloyonetimi-gif/AracMedya-Yayin/main/lists/power-yabanci-dizi.m3u",
       "enabled": true
+    },
+    {
+      "id": "turk-kanallar-yasal",
+      "name": "turk_kanallar_yasal",
+      "type": "live",
+      "url": "https://raw.githubusercontent.com/bkmlojfiloyonetimi-gif/AracMedya-Yayin/main/lists/turk_kanallar_yasal.m3u",
+      "enabled": true
+    },
+    {
+      "id": "trkanallar",
+      "name": "trkanallar",
+      "type": "live",
+      "url": "https://raw.githubusercontent.com/bkmlojfiloyonetimi-gif/AracMedya-Yayin/main/lists/trkanallar.m3u",
+      "enabled": true
     }
   ]
 }
