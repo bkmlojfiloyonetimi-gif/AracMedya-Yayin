@@ -21,6 +21,13 @@
       "type": "live",
       "url": "https://raw.githubusercontent.com/bkmlojfiloyonetimi-gif/AracMedya-Yayin/main/lists/trkanallar.m3u",
       "enabled": true
+    },
+    {
+      "id": "tum-list",
+      "name": "tum-list",
+      "type": "live",
+      "url": "https://raw.githubusercontent.com/bkmlojfiloyonetimi-gif/AracMedya-Yayin/main/lists/tum-list.m3u",
+      "enabled": true
     }
   ]
 }
