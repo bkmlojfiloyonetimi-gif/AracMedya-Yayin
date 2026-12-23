@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Araç Medya — Özel Kokpit Ayarı</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #0f172a; color: #f8fafc; padding: 20px 14px 48px; }
+    .wrap { max-width: 640px; margin: 0 auto; }
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 16px; padding: 20px; margin-bottom: 14px; }
+    h1 { font-size: 22px; margin-bottom: 8px; color: #38bdf8; }
+    p { color: #94a3b8; font-size: 13px; line-height: 1.5; margin-bottom: 14px; }
+    label { display: block; font-size: 12px; font-weight: 700; color: #cbd5e1; margin: 10px 0 5px; }
+    input { width: 100%; background: #0f172a; color: #f8fafc; border: 1px solid #475569; border-radius: 10px; padding: 10px 12px; font-size: 14px; }
+    .row { display: flex; gap: 10px; margin-top: 14px; }
+    button { flex: 1; border: 0; border-radius: 10px; padding: 12px 14px; font-size: 14px; font-weight: 700; cursor: pointer; color: white; }
+    button:disabled { opacity: .6; cursor: wait; }
+    .primary { background: #0284c7; }
+    .secondary { background: #334155; }
+    .status { display: none; margin-top: 12px; padding: 10px 12px; border-radius: 10px; font-size: 13px; line-height: 1.5; }
+    .ok { display: block; background: #064e3b; color: #6ee7b7; }
+    .err { display: block; background: #7f1d1d; color: #fca5a5; }
+    a { color: #7dd3fc; }
+    @media (max-width: 480px) { .row { flex-direction: column; } }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <section class="card">
+      <h1>🧭 Özel Kokpit / Kadran Bağlantısı</h1>
+      <p>Yayınlanan bağlantı uygulamayı açan tüm kullanıcılar tarafından remote_config yenilendiğinde alınır. Bu sayfada token yalnızca geçerli tarayıcı oturumunda tutulur ve sadece GitHub API'ye gönderilir.</p>
+      <label for="token">GitHub Token (AracMedya-Yayin için Contents yazma yetkisi)</label>
+      <input id="token" type="password" autocomplete="off" placeholder="GitHub yazma token'ı" />
+      <label for="kokpitUrl">Kokpit / Kadran URL</label>
+      <input id="kokpitUrl" type="url" autocomplete="url" placeholder="https://ornek.site" />
+      <div class="row">
+        <button id="load" class="secondary" type="button">↻ Yayındaki bağlantıyı çek</button>
+        <button id="publish" class="primary" type="button">🚀 Tüm kullanıcılara yayınla</button>
+      </div>
+      <div id="status" class="status" role="status" aria-live="polite"></div>
+      <p style="margin-top:14px;margin-bottom:0"><a href="admin.html">← Yönetim paneline dön</a></p>
+    </section>
+  </main>
+  <script>
+    const OWNER = "bkmlojfiloyonetimi-gif";
+    const REPO = "AracMedya-Yayin";
+    const PATH = "remote_config.json";
+    const BRANCH = "main";
+    const RAW_URL = `https://raw.githubusercontent.com/${OWNER}/${REPO}/${BRANCH}/${PATH}`;
+    const API_URL = `https://api.github.com/repos/${OWNER}/${REPO}/contents/${PATH}`;
+    const tokenInput = document.getElementById("token");
+    const urlInput = document.getElementById("kokpitUrl");
+    const statusBox = document.getElementById("status");
+    const publishButton = document.getElementById("publish");
+    tokenInput.value = sessionStorage.getItem("arac_gh_token") || "";
+
+    function showStatus(message, failed = false) {
+      statusBox.textContent = message;
+      statusBox.className = "status " + (failed ? "err" : "ok");
+    }
+
+    function headers() {
+      const token = tokenInput.value.trim();
+      if (!token) throw new Error("GitHub Token girin.");
+      sessionStorage.setItem("arac_gh_token", token);
+      return { Authorization: "Bearer " + token, Accept: "application/vnd.github+json" };
+    }
+
+    async function readPublishedConfig() {
+      const response = await fetch(RAW_URL + "?t=" + Date.now(), { cache: "no-store" });
+      if (!response.ok) throw new Error("Yayınlanan yapılandırma okunamadı: HTTP " + response.status);
+      const config = await response.json();
+      urlInput.value = config.kokpitUrl || "https://veloce-auto.ai.studio";
+      showStatus("Yayınlanan Kokpit bağlantısı yüklendi.");
+    }
+
+    document.getElementById("load").addEventListener("click", async () => {
+      try { await readPublishedConfig(); }
+      catch (error) { showStatus(error.message, true); }
+    });
+
+    publishButton.addEventListener("click", async () => {
+      try {
+        const requestHeaders = headers();
+        const kokpitUrl = urlInput.value.trim();
+        if (!/^https?:\/\//i.test(kokpitUrl)) throw new Error("Geçerli bir HTTP(S) bağlantısı girin.");
+        publishButton.disabled = true;
+        const currentResponse = await fetch(`${API_URL}?ref=${BRANCH}`, { headers: requestHeaders });
+        if (!currentResponse.ok) throw new Error("Mevcut ayar okunamadı: HTTP " + currentResponse.status);
+        const currentFile = await currentResponse.json();
+        const currentConfig = JSON.parse(new TextDecoder().decode(
+          Uint8Array.from(atob(currentFile.content.replace(/\s/g, "")), character => character.charCodeAt(0))
+        ));
+        const nextConfig = { ...currentConfig, kokpitUrl };
+        const bytes = new TextEncoder().encode(JSON.stringify(nextConfig, null, 2));
+        const content = btoa(Array.from(bytes, byte => String.fromCharCode(byte)).join(""));
+        const saveResponse = await fetch(API_URL, {
+          method: "PUT",
+          headers: { ...requestHeaders, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            message: "Update shared Kokpit URL",
+            content,
+            sha: currentFile.sha,
+            branch: BRANCH
+          })
+        });
+        if (!saveResponse.ok) {
+          let reason = saveResponse.statusText || String(saveResponse.status);
+          try { reason = (await saveResponse.json()).message || reason; } catch (_) {}
+          throw new Error(reason);
+        }
+        showStatus("✅ Kokpit bağlantısı yayınlandı. Uygulamalar remote_config yenilendiğinde yeni bağlantıyı alır.");
+      } catch (error) {
+        showStatus("Yayınlama başarısız: " + error.message, true);
+      } finally {
+        publishButton.disabled = false;
+      }
+    });
+
+    const draftUrl = new URLSearchParams(window.location.search).get("url");
+    readPublishedConfig()
+      .then(() => { if (draftUrl) urlInput.value = draftUrl; })
+      .catch(error => showStatus(error.message, true));
+  </script>
+</body>
+</html>
